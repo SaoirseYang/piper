@@ -30,7 +30,11 @@
     "log_freq": 100,
     "save_freq": 1000,
     "wandb_enable": false,
-    "video_backend": "pyav"
+    "video_backend": "pyav",
+    "outcome_filter": "exclude-failures",
+    "include_unknown": false,
+    "exclude_unlabeled": true,
+    "push_to_hub": false
   },
   "policy_live": {
     "policy_path": "outputs/train/act_cube_v4_3view_side/checkpoints/010000/pretrained_model",
@@ -65,5 +69,28 @@
       "name": "cam_top",
       "ref": 10
     }
-  ]
+  ],
+  "preprocessing": {
+    "enabled": true,
+    "images": {
+      "enabled": true,
+      "white_balance": true,
+      "clahe_clip_limit": 2.0,
+      "clahe_tile_grid_size": 8,
+      "orange_boost": {
+        "enabled": true,
+        "hue_range": [5, 25],
+        "sat_scale": 1.2,
+        "val_scale": 1.05
+      }
+    },
+    "smoothing": {
+      "enabled": true,
+      "method": "ema",
+      "ema_alpha": 0.25,
+      "gripper_ema_alpha": 0.35,
+      "savgol_window": 7,
+      "savgol_polyorder": 2
+    }
+  }
 }
