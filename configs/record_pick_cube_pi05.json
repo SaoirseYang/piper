@@ -1,5 +1,5 @@
 {
-  "task": "pick up the orange cube from the table",
+  "task": "pick up the orange cube from the table and put it in the bowl",
   "dataset_format": "lerobot",
   "repo_id": "local/cube_pi05_v1",
   "root": "data/lerobot",
@@ -19,7 +19,7 @@
   "camera_fps": 30,
   "image_format": "jpg",
   "image_quality": 95,
-  "action_source": "auto",
+  "action_source": "follower",
   "training": {
     "policy_type": "pi05",
     "job_name": "pi05_cube_pi05_v1",

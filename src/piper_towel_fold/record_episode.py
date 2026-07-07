@@ -266,6 +266,15 @@ def run_recording(args: argparse.Namespace) -> None:
         print(f"  augmented dataset: {args.root}/{augmented_repo_id}")
     elif frame_preprocessor is not None:
         print("Frame preprocessing enabled for recording.")
+    if action_source == "leader":
+        print("Leader-follower teleop recording enabled.")
+        print(f"  observation: follower ({args.follower_left_can}, {args.follower_right_can})")
+        print(f"  action: leader ({args.leader_left_can}, {args.leader_right_can})")
+        print("  Move the leader arms; followers should track via Piper teleop.")
+    else:
+        print("Follower recording enabled (observation and action from follower CAN).")
+        print(f"  follower CAN: left={args.follower_left_can}, right={args.follower_right_can}")
+        print("  With same-CAN leader teleop, move the leader arms; follower states are recorded.")
     stop_reason = "completed"
     dataset_paths: list[Path] = []
     stop_requested, previous_sigint_handler = install_stop_handler()
