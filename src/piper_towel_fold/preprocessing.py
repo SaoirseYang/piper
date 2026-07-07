@@ -17,7 +17,7 @@ GRIPPER_INDICES = (6, 13)
 
 @dataclass
 class OrangeBoostConfig:
-    enabled: bool = True
+    enabled: bool = False
     hue_min: int = 5
     hue_max: int = 25
     sat_scale: float = 1.2
@@ -26,7 +26,7 @@ class OrangeBoostConfig:
 
 @dataclass
 class ImagePreprocessingConfig:
-    enabled: bool = True
+    enabled: bool = False
     white_balance: bool = True
     clahe_clip_limit: float = 2.0
     clahe_tile_grid_size: int = 8
@@ -35,7 +35,7 @@ class ImagePreprocessingConfig:
 
 @dataclass
 class SmoothingConfig:
-    enabled: bool = True
+    enabled: bool = False
     method: str = "ema"
     ema_alpha: float = 0.25
     gripper_ema_alpha: float | None = 0.35
@@ -44,10 +44,17 @@ class SmoothingConfig:
 
 
 @dataclass
+class DualRecordConfig:
+    enabled: bool = False
+    augmented_repo_id: str | None = None
+
+
+@dataclass
 class PreprocessingConfig:
     enabled: bool = False
     images: ImagePreprocessingConfig = field(default_factory=ImagePreprocessingConfig)
     smoothing: SmoothingConfig = field(default_factory=SmoothingConfig)
+    dual_record: DualRecordConfig = field(default_factory=DualRecordConfig)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> PreprocessingConfig:
@@ -67,16 +74,30 @@ class PreprocessingConfig:
         smoothing_data = data.get("smoothing", {})
         if smoothing_data is None:
             smoothing_data = {}
+        dual_record_data = data.get("dual_record", False)
+        if isinstance(dual_record_data, bool):
+            dual_record = DualRecordConfig(enabled=dual_record_data)
+        elif isinstance(dual_record_data, dict):
+            dual_record = DualRecordConfig(
+                enabled=bool(dual_record_data.get("enabled", False)),
+                augmented_repo_id=(
+                    str(dual_record_data["augmented_repo_id"])
+                    if dual_record_data.get("augmented_repo_id")
+                    else None
+                ),
+            )
+        else:
+            dual_record = DualRecordConfig()
 
         return cls(
             enabled=bool(data.get("enabled", False)),
             images=ImagePreprocessingConfig(
-                enabled=bool(images_data.get("enabled", True)),
+                enabled=bool(images_data.get("enabled", False)),
                 white_balance=bool(images_data.get("white_balance", True)),
                 clahe_clip_limit=float(images_data.get("clahe_clip_limit", 2.0)),
                 clahe_tile_grid_size=int(images_data.get("clahe_tile_grid_size", 8)),
                 orange_boost=OrangeBoostConfig(
-                    enabled=bool(orange_data.get("enabled", True)),
+                    enabled=bool(orange_data.get("enabled", False)),
                     hue_min=int(hue_range[0]),
                     hue_max=int(hue_range[1]),
                     sat_scale=float(orange_data.get("sat_scale", 1.2)),
@@ -84,7 +105,7 @@ class PreprocessingConfig:
                 ),
             ),
             smoothing=SmoothingConfig(
-                enabled=bool(smoothing_data.get("enabled", True)),
+                enabled=bool(smoothing_data.get("enabled", False)),
                 method=str(smoothing_data.get("method", "ema")),
                 ema_alpha=float(smoothing_data.get("ema_alpha", 0.25)),
                 gripper_ema_alpha=(
@@ -95,15 +116,29 @@ class PreprocessingConfig:
                 savgol_window=int(smoothing_data.get("savgol_window", 7)),
                 savgol_polyorder=int(smoothing_data.get("savgol_polyorder", 2)),
             ),
+            dual_record=dual_record,
         )
 
     @property
     def active(self) -> bool:
         return self.enabled and (self.images.enabled or self.smoothing.enabled)
 
+    @property
+    def dual_record_active(self) -> bool:
+        return self.active and self.dual_record.enabled
+
 
 def load_preprocessing_config(data: dict[str, Any] | None) -> PreprocessingConfig:
     return PreprocessingConfig.from_dict(data)
+
+
+def resolve_augmented_repo_id(repo_id: str, augmented_repo_id: str | None = None) -> str:
+    if augmented_repo_id:
+        return augmented_repo_id
+    if "/" in repo_id:
+        prefix, name = repo_id.rsplit("/", 1)
+        return f"{prefix}/{name}_pp"
+    return f"{repo_id}_pp"
 
 
 def numpy_image_from_sample(image: Any) -> np.ndarray:

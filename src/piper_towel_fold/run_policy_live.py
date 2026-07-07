@@ -231,10 +231,10 @@ def run_live_policy(args: argparse.Namespace) -> None:
 
     policy_config, policy, make_pre_post_processors = load_policy(args.policy_path, args.device)
     dataset_stats = load_dataset_stats(args)
-    preprocessing = getattr(args, "preprocessing", None)
+    preprocessing_config = load_preprocessing_config(getattr(args, "preprocessing", None))
     frame_preprocessor = (
-        FramePreprocessor(load_preprocessing_config(preprocessing), mode="online")
-        if preprocessing is not None
+        FramePreprocessor(preprocessing_config, mode="online")
+        if preprocessing_config.active
         else None
     )
     if frame_preprocessor is not None and frame_preprocessor.enabled:
